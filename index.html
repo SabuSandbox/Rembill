@@ -130,8 +130,9 @@
                 <div class="form-group">
                     <label>Document Type</label>
                     <select id="doc-type">
-                        <option value="template.docx">Tax Invoice</option>
-                        <option value="receipt_template.docx" selected>Payment Receipt (80mm)</option>
+                        <option value="template.docx">Eternal / Zomato Tax Invoice</option>
+                        <option value="swiggy_template.docx">Swiggy Tax Invoice</option>
+                        <option value="bistro_template.docx">Bistro Tax Invoice</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -487,6 +488,8 @@
 
             itemsData.push({ 
                 item_name: item.name, 
+                line_no: itemsData.length + 1,
+                unit_price: price.toFixed(2),
                 qty: qty, 
                 item_gross: gross.toFixed(2),
                 discount_amount: disc.toFixed(2), 
@@ -501,11 +504,20 @@
         const pack_cgst = 0.73;
         const pack_sgst = 0.73;
         const pack_total = 30.65;
+        const delivery_gross = 0;
+        const delivery_discount = 0;
+        const delivery_net = 0;
+        const delivery_cgst = 0;
+        const delivery_sgst = 0;
+        const delivery_total = 0;
+        const convenience_taxable = 8.58;
+        const convenience_cgst = 0.21;
+        const convenience_sgst = 0.21;
 
-        let total_net = items_net + pack_net;
-        let total_cgst = items_cgst + pack_cgst;
-        let total_sgst = items_sgst + pack_sgst;
-        let total = items_total + pack_total;
+        let total_net = items_net + pack_net + delivery_net;
+        let total_cgst = items_cgst + pack_cgst + delivery_cgst;
+        let total_sgst = items_sgst + pack_sgst + delivery_sgst;
+        let total = items_total + pack_total + delivery_total;
         let final_total = Math.round(total); 
         
         let words = numberToWords(final_total);
@@ -513,7 +525,18 @@
         return { 
             restaurant, legalName, invoiceNo, date, customer, address, state, orderId, itemsData, 
             items_gross, items_discount, items_net, items_cgst, items_sgst, items_total,
-            total_net, total_cgst, total_sgst, total, final_total, words 
+            total_net, total_cgst, total_sgst, total, final_total, words,
+            delivery_gross, delivery_discount, delivery_net, delivery_cgst, delivery_sgst, delivery_total,
+            convenience_taxable, convenience_cgst, convenience_sgst,
+            pack_net, pack_cgst, pack_sgst, pack_total,
+            item_count: itemsData.reduce((sum, item) => sum + item.qty, 0),
+            tax_total: (total_cgst + total_sgst).toFixed(2),
+            state_name: (state.match(/^[^(]+/) || [state])[0].trim(),
+            pincode: (address.match(/\b\d{6}\b/) || ['N/A'])[0],
+            invoice_date_display: date ? date.split('-').reverse().join('/') : '',
+            invoice_date_dash: date ? date.split('-').reverse().join('-') : '',
+            invoice_date_iso: date,
+            platform_invoice_no: 'Z' + Math.random().toString(36).slice(2, 17).toUpperCase()
         };
     }
 
@@ -550,6 +573,7 @@
                 place_of_supply: data.state,
                 items: data.itemsData, 
                 items_gross: data.items_gross.toFixed(2),
+                items_discount: data.items_discount.toFixed(2),
                 items_net: data.items_net.toFixed(2),
                 items_cgst: data.items_cgst.toFixed(2),
                 items_sgst: data.items_sgst.toFixed(2),
@@ -560,7 +584,30 @@
                 total: data.total.toFixed(2),
                 final_total: data.final_total.toFixed(2),
                 amount_in_words: data.words,
-                order_id: data.orderId
+                order_id: data.orderId,
+                invoice_date_display: data.invoice_date_display,
+                invoice_date_dash: data.invoice_date_dash,
+                invoice_date_iso: data.invoice_date_iso,
+                state_name: data.state_name,
+                pincode: data.pincode,
+                line_no: data.itemsData.length ? data.itemsData[0].line_no : 1,
+                item_count: data.item_count,
+                tax_total: data.tax_total,
+                delivery_gross: data.delivery_gross.toFixed(2),
+                delivery_discount: data.delivery_discount.toFixed(2),
+                delivery_net: data.delivery_net.toFixed(2),
+                delivery_cgst: data.delivery_cgst.toFixed(2),
+                delivery_sgst: data.delivery_sgst.toFixed(2),
+                delivery_total: data.delivery_total.toFixed(2),
+                pack_gross: data.pack_net.toFixed(2),
+                pack_net: data.pack_net.toFixed(2),
+                pack_cgst: data.pack_cgst.toFixed(2),
+                pack_sgst: data.pack_sgst.toFixed(2),
+                pack_total: data.pack_total.toFixed(2),
+                platform_invoice_no: data.platform_invoice_no,
+                convenience_taxable: data.convenience_taxable.toFixed(3),
+                convenience_cgst: data.convenience_cgst.toFixed(3),
+                convenience_sgst: data.convenience_sgst.toFixed(3)
             });
 
             var out = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
