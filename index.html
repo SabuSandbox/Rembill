@@ -119,7 +119,7 @@
         </div>
 
         <form id="billing-form">
-            <div class="form-group" style="margin-bottom: 15px;">
+            <div class="form-group" id="restaurant-select-group" style="margin-bottom: 15px;">
                 <label>Select Restaurant / Food Outlet</label>
                 <select id="restaurant-select">
                     <option value="" disabled selected>Select an Outlet...</option>
@@ -376,6 +376,16 @@
             document.getElementById('invoice-no').value = "25MOGSIX" + Math.floor(10000000 + Math.random() * 90000000);
 
             const restSelect = document.getElementById('restaurant-select');
+            const docTypeSelect = document.getElementById('doc-type');
+            const restaurantGroup = document.getElementById('restaurant-select-group');
+            const syncRestaurantField = () => {
+                const bistroSelected = docTypeSelect.value === 'bistro_template.docx';
+                restaurantGroup.hidden = bistroSelected;
+                if (bistroSelected) restSelect.value = '';
+            };
+            docTypeSelect.addEventListener('change', syncRestaurantField);
+            syncRestaurantField();
+
             restaurants.forEach(r => {
                 let option = document.createElement('option');
                 option.value = r.id;
@@ -543,13 +553,13 @@
     function loadFile(url, callback) { PizZipUtils.getBinaryContent(url, callback); }
 
     function generateDocxBill() {
-        if(!document.getElementById('restaurant-select').value) {
+        const templateFile = document.getElementById('doc-type').value;
+        if(templateFile !== 'bistro_template.docx' && !document.getElementById('restaurant-select').value) {
             alert("Please select a restaurant/outlet before generating the document.");
             return;
         }
 
         const data = calculateInvoiceData();
-        const templateFile = document.getElementById('doc-type').value;
 
         loadFile(templateFile, function(error, content) {
             if (error) { 
